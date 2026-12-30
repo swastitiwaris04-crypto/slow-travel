@@ -61,7 +61,7 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <p className="copy">© 2026 Slow-Travel Planner. Live like a local.</p>
+      <p className="copy">© 2026 Slow-Travel Planner. Live like a local. Test maker-1.</p>
     </footer>
   );
 }
