@@ -1,53 +1,74 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Search, CalendarDays } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { mediaUrl } from './components/CmsUi';
 
-const BG = [
-  ['goa', '#6b5344'],
-  ['jaipur', '#8a5340'],
-  ['pondicherry', '#3e6670'],
-  ['mountains', '#3d5648']
+const DEFAULT_BG = [
+  { key: 'goa', tone: '#6b5344', imageUrl: '' },
+  { key: 'jaipur', tone: '#8a5340', imageUrl: '' },
+  { key: 'pondicherry', tone: '#3e6670', imageUrl: '' },
+  { key: 'mountains', tone: '#3d5648', imageUrl: '' }
 ];
 
-export default function Hero({ cities, cityId, months, setMonths, onCity }) {
+export default function Hero({ home, ctaHref = '/register' }) {
   const [i, setI] = useState(0);
+
+  const heroVideo = mediaUrl(home?.heroVideoUrl);
+  const heroMedia = mediaUrl(home?.heroMediaUrl);
+  const customSlides = (home?.destinations || [])
+    .filter(d => d?.imageUrl)
+    .map((d, idx) => ({ key: d.name || `slide-${idx}`, tone: d.tone || '#5a4a3d', imageUrl: mediaUrl(d.imageUrl) }));
+
+  const slides = heroMedia
+    ? [{ key: 'hero-main', tone: '#3a322c', imageUrl: heroMedia }, ...customSlides]
+    : (customSlides.length ? customSlides : DEFAULT_BG);
+
   useEffect(() => {
+    if (slides.length <= 1) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = setInterval(() => setI(n => (n + 1) % BG.length), 7000);
+    const timer = setInterval(() => setI(n => (n + 1) % slides.length), 7000);
     return () => clearInterval(timer);
-  }, []);
+  }, [slides.length]);
+
+  const title = home?.heroTitle || 'Explore your place to stay';
+  const tagline = home?.heroTagline || 'We provide a variety of the best lodging, lessons and clubs for a longer stay.';
+  const subtagline = home?.heroSubtagline || "Don't worry about the quality of the service.";
+  const ctaLabel = home?.heroCtaLabel || 'Plan my stay';
 
   return (
     <section className="hero" id="plan" aria-label="Plan a stay">
-      {BG.map(([file, tone], n) => (
-        <div
-          key={file}
-          className={'hero-bg' + (n === i ? ' on' : '')}
-          style={{ backgroundColor: tone, backgroundImage: `url(/images/${file}.jpg)` }}
-        />
-      ))}
+      {heroVideo ? (
+        <video className="hero-video" src={heroVideo} autoPlay muted loop playsInline aria-hidden="true" />
+      ) : (
+        slides.map((slide, n) => (
+          <div
+            key={slide.key}
+            className={'hero-bg' + (n === i % slides.length ? ' on' : '')}
+            style={{
+              backgroundColor: slide.tone,
+              backgroundImage: slide.imageUrl
+                ? `url("${slide.imageUrl}")`
+                : `radial-gradient(circle at ${20 + n * 20}% 30%, rgba(212,163,115,0.28), transparent 55%), linear-gradient(135deg, ${slide.tone}, #1e1a16)`
+            }}
+          />
+        ))
+      )}
       <div className="hero-shade" />
       <div className="hero-in">
-        <h1>Explore your place to stay</h1>
-        <div className="searchbar">
-          <label className="sfield">
-            <Search size={20} aria-hidden="true" />
-            <select value={cityId} onChange={e => onCity(e.target.value)} aria-label="City">
-              <option value="">Where do you want to live?</option>
-              {cities.map(city => <option key={city._id} value={city._id}>{city.name}{city.country ? `, ${city.country}` : ''}</option>)}
-            </select>
-          </label>
-          <label className="sfield">
-            <CalendarDays size={20} aria-hidden="true" />
-            <select value={months} onChange={e => setMonths(Number(e.target.value))} aria-label="Length of stay">
-              {[1, 2, 3].map(m => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}
-            </select>
-          </label>
-          <a href="#results" className="btn tan searchbtn">Plan my stay</a>
+        <h1>{title}</h1>
+        {home?.heroSubtitle && <p className="hero-sub">{home.heroSubtitle}</p>}
+        <div className="actions">
+          <Link href={ctaHref} className="btn tan searchbtn">
+            {ctaLabel} <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link href="/services" className="btn ghost searchbtn" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.45)' }}>
+            View services
+          </Link>
         </div>
         <div className="tagline">
-          <p>We provide a variety of the best lodging, lessons and clubs for a longer stay.</p>
-          <small>Don&apos;t worry about the quality of the service.</small>
+          <p>{tagline}</p>
+          <small>{subtagline}</small>
         </div>
       </div>
     </section>

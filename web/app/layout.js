@@ -1,6 +1,7 @@
 import './globals.css';
+import { Suspense } from 'react';
 import { Fraunces, Inter } from 'next/font/google';
-import { AuthProvider } from './authContext';
+import { AuthProvider, CmsProvider } from './authContext';
 import Nav from './nav';
 import Footer from './Footer';
 import { ToastProvider } from './ui';
@@ -19,11 +20,15 @@ export default function RootLayout({ children }) {
       <body className={`${display.variable} ${body.variable}`}>
         <a className="skip" href="#main">Skip to content</a>
         <AuthProvider>
-          <ToastProvider>
-            <Nav />
-            {children}
-            <Footer />
-          </ToastProvider>
+          <CmsProvider>
+            <ToastProvider>
+              <Suspense fallback={<header className="tnav" aria-hidden="true" />}>
+              <Nav />
+            </Suspense>
+              {children}
+              <Footer />
+            </ToastProvider>
+          </CmsProvider>
         </AuthProvider>
       </body>
     </html>

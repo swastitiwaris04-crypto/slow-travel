@@ -1,9 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BedDouble, Languages, Users } from 'lucide-react';
 import { api, useAuth } from '../authContext';
+import { useRedirectIfAuthed, GuardSkeleton } from '../useRequireRole';
+import { homeFor } from '../../lib/roleHome';
 
 const SERVICES = [
   ['rental', 'A home to rent', BedDouble],
@@ -27,6 +29,9 @@ function validate(form, type, services) {
 export default function RegisterPage() {
   const { login } = useAuth();
   const router = useRouter();
+  const justAuthedRef = useRef(false);
+  const { user, loading } = useRedirectIfAuthed(justAuthedRef);
+
   const [type, setType] = useState('traveler');
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', city: '', bio: '' });
   const [services, setServices] = useState([]);
@@ -35,11 +40,16 @@ export default function RegisterPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  if (loading || (user && !busy)) {
+    return <GuardSkeleton />;
+  }
+
   const set = key => e => setForm({ ...form, [key]: e.target.value });
   const toggle = key => setServices(list => list.includes(key) ? list.filter(item => item !== key) : [...list, key]);
 
   async function submit(e) {
     e.preventDefault();
+    if (busy) return;
     setError('');
     const next = validate(form, type, services);
     setErrors(next);
@@ -48,9 +58,12 @@ export default function RegisterPage() {
     try {
       const body = { ...form, accountType: type, ...(type === 'provider' && { services }) };
       const data = await api('/auth/register', { method: 'POST', body });
+      justAuthedRef.current = true;
+      sessionStorage.setItem('welcome_banner', '1');
       login(data);
-      router.replace(type === 'provider' ? '/dashboard' : '/#plan');
+      router.replace(homeFor(data.user));
     } catch (err) {
+      justAuthedRef.current = false;
       setError(err.message);
       setBusy(false);
     }

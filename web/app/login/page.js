@@ -1,28 +1,40 @@
 'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api, useAuth } from '../authContext';
+import { useRedirectIfAuthed, GuardSkeleton } from '../useRequireRole';
+import { homeFor, safeNext } from '../../lib/roleHome';
 
-export default function LoginPage() {
+function LoginInner() {
   const { login } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const justAuthedRef = useRef(false);
+  const { user, loading } = useRedirectIfAuthed(justAuthedRef);
+
   const [form, setForm] = useState({ email: '', password: '' });
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  if (loading || (user && !busy)) {
+    return <GuardSkeleton />;
+  }
+
   async function submit(e) {
     e.preventDefault();
+    if (busy) return;
     setError('');
     setBusy(true);
     try {
       const data = await api('/auth/login', { method: 'POST', body: form });
+      justAuthedRef.current = true;
       login(data);
-      const roles = data.user.roles || [];
-      router.replace(roles.includes('admin') ? '/admin'
-        : roles.includes('provider') && !roles.includes('traveler') ? '/dashboard' : '/');
+      const next = safeNext(searchParams.get('next'));
+      router.replace(next || homeFor(data.user));
     } catch (err) {
+      justAuthedRef.current = false;
       setError(err.message || 'That email or password did not match.');
       setBusy(false);
     }
@@ -37,7 +49,7 @@ export default function LoginPage() {
         <div className="inner">
           <p className="eyebrow">Account</p>
           <h1>Log in</h1>
-          <p className="lede" style={{ margin: '8px 0 18px' }}>Travelers, hosts and the admin all use this door.</p>
+          <p className="lede" style={{ margin: '8px 0 18px' }}>Travelers, hosts, and the Admin Department all use this door.</p>
           <form onSubmit={submit} className="stack" noValidate>
             <div className="field">
               <label htmlFor="email">Email</label>
@@ -61,5 +73,13 @@ export default function LoginPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<GuardSkeleton />}>
+      <LoginInner />
+    </Suspense>
   );
 }

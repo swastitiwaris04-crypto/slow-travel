@@ -1,14 +1,14 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { api, useAuth } from '../authContext';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { api } from '../authContext';
+import { useRequireRole, GuardSkeleton } from '../useRequireRole';
 import { Modal, rupee, useToast } from '../ui';
 
 const LABEL = { rental: 'Rental', tutor: 'Tutoring', club: 'Club' };
 const empty = { type: '', city: '', title: '', price: '', language: '', description: '' };
 
-export default function Dashboard() {
-  const { user, loading } = useAuth();
+function DashboardInner() {
+  const { loading, allowed } = useRequireRole(['provider']);
   const toast = useToast();
   const [data, setData] = useState(null);
   const [cities, setCities] = useState([]);
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(false);
 
   const load = useCallback(() => {
     const token = localStorage.getItem('token');
@@ -35,29 +36,16 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (user?.roles?.includes('provider')) load();
-  }, [user, load]);
+    if (!allowed) return;
+    if (sessionStorage.getItem('welcome_banner') === '1') {
+      sessionStorage.removeItem('welcome_banner');
+      queueMicrotask(() => setShowWelcome(true));
+    }
+    load();
+  }, [allowed, load]);
 
-  if (loading) {
-    return <main id="main" className="page"><div className="wrap"><div className="skel tile" /><div className="skel card" style={{ marginTop: 16 }} /></div></main>;
-  }
-  if (!user) {
-    return (
-      <main id="main" className="page"><div className="narrow panel">
-        <h1>Provider dashboard</h1>
-        <p className="lede" style={{ margin: '8px 0 16px' }}>Log in with your host account to manage listings.</p>
-        <Link href="/login" className="btn dark">Log in</Link>
-      </div></main>
-    );
-  }
-  if (!user.roles?.includes('provider')) {
-    return (
-      <main id="main" className="page"><div className="narrow panel">
-        <h1>This page is for hosts</h1>
-        <p className="lede" style={{ margin: '8px 0 16px' }}>Traveler accounts plan a stay. Host accounts list a home, lessons or a club.</p>
-        <Link href="/register" className="btn dark">Become a host</Link>
-      </div></main>
-    );
+  if (loading || !allowed) {
+    return <GuardSkeleton />;
   }
   if (!data) {
     return (
@@ -137,6 +125,12 @@ export default function Dashboard() {
       <div className="wrap">
         <p className="eyebrow">Host</p>
         <h1>Your listings</h1>
+        {showWelcome && (
+          <div className="banner good" role="status" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span>Account created. Welcome to your host dashboard.</span>
+            <button type="button" className="btn ghost small" onClick={() => setShowWelcome(false)}>Dismiss</button>
+          </div>
+        )}
         <p className="lede">You offer {services.map(service => LABEL[service] || service).join(', ') || 'no services yet'}.</p>
         {status === 'pending' && <div className="banner wait" role="status">Your profile is waiting for approval. Travelers will see listings after it is approved.</div>}
         {status === 'rejected' && <div className="banner bad" role="status">Your profile was not approved. Travelers cannot see your listings.</div>}
@@ -221,5 +215,13 @@ export default function Dashboard() {
         </div>
       </Modal>
     </main>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Suspense fallback={<GuardSkeleton />}>
+      <DashboardInner />
+    </Suspense>
   );
 }

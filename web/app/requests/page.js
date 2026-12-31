@@ -1,14 +1,14 @@
 'use client';
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { api, useAuth } from '../authContext';
+import { Suspense, useEffect, useState } from 'react';
+import { api } from '../authContext';
+import { useRequireRole, GuardSkeleton } from '../useRequireRole';
 import { rupee, useToast } from '../ui';
 
 const TABS = ['pending', 'accepted', 'rejected'];
 const LABEL = { rental: 'Home', tutor: 'Tutor', club: 'Club' };
 
-export default function Requests() {
-  const { user, loading } = useAuth();
+function RequestsInner() {
+  const { loading, allowed } = useRequireRole(['provider']);
   const toast = useToast();
   const [list, setList] = useState(null);
   const [tab, setTab] = useState('pending');
@@ -23,10 +23,14 @@ export default function Requests() {
   }
 
   useEffect(() => {
-    if (!user?.roles?.includes('provider')) return;
+    if (!allowed) return;
+    let active = true;
     const token = localStorage.getItem('token');
-    api('/provider/requests', { token }).then(setList).catch(err => setError(err.message));
-  }, [user]);
+    api('/provider/requests', { token })
+      .then(data => { if (active) setList(data); })
+      .catch(err => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, [allowed]);
 
   async function answer(item, status) {
     const key = item.bookingId + item.type;
@@ -52,17 +56,11 @@ export default function Requests() {
     if (e.key === 'ArrowLeft') setTab(TABS[(index - 1 + TABS.length) % TABS.length]);
   }
 
-  if (loading || (user?.roles?.includes('provider') && !list && !error)) {
-    return <main id="main" className="page"><div className="wrap"><div className="skel card" /></div></main>;
+  if (loading || !allowed) {
+    return <GuardSkeleton />;
   }
-  if (!user?.roles?.includes('provider')) {
-    return (
-      <main id="main" className="page"><div className="narrow panel">
-        <h1>Booking requests</h1>
-        <p className="lede" style={{ margin: '8px 0 16px' }}>This inbox is for host accounts.</p>
-        <Link href={user ? '/' : '/login'} className="btn dark">{user ? 'Back home' : 'Log in'}</Link>
-      </div></main>
-    );
+  if (!list && !error) {
+    return <main id="main" className="page"><div className="wrap"><div className="skel card" /></div></main>;
   }
 
   const shown = (list || []).filter(item => item.status === tab);
@@ -114,5 +112,13 @@ export default function Requests() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function Requests() {
+  return (
+    <Suspense fallback={<GuardSkeleton />}>
+      <RequestsInner />
+    </Suspense>
   );
 }
