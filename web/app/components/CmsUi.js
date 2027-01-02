@@ -90,8 +90,8 @@ export function StarRating({ value = 5, size = 16 }) {
           key={i}
           size={size}
           aria-hidden="true"
-          fill={i <= rating ? '#d4a373' : 'none'}
-          stroke={i <= rating ? '#a8743f' : '#c6bcb0'}
+          fill={i <= rating ? '#D9A77B' : 'none'}
+          stroke={i <= rating ? '#996E47' : '#CAC6BE'}
         />
       ))}
     </span>
@@ -128,8 +128,8 @@ export function StarPicker({ value = 5, onChange, size = 28 }) {
               <Star
                 size={size}
                 aria-hidden="true"
-                fill={active ? '#d4a373' : 'none'}
-                stroke={active ? '#a8743f' : '#c6bcb0'}
+                fill={active ? '#D9A77B' : 'none'}
+                stroke={active ? '#996E47' : '#CAC6BE'}
               />
             </button>
           );

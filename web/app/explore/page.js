@@ -47,29 +47,26 @@ function ExploreInner() {
   }
 
   return (
-    <main id="main" className="page">
-      <div className="wrap stack" style={{ gap: 24 }}>
-        <div>
-          <p className="eyebrow">Traveler</p>
-          <h1>Welcome back, {firstName(user)}</h1>
-          <p className="lede" style={{ marginTop: 6 }}>
-            Pick a city, build your 1 to 3 month bundle, and track host responses from one calm place.
-          </p>
-        </div>
-
+    <main id="main" className="page explore-page">
+      <div className="wrap explore-stack">
         {showWelcome && (
           <div className="banner good" role="status" style={{ margin: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <span>Account created. Let&apos;s plan your first stay.</span>
+            <span>Welcome aboard, {firstName(user)}. Your account is ready—explore curated stays below.</span>
             <button type="button" className="btn ghost small" onClick={() => setShowWelcome(false)}>Dismiss</button>
           </div>
         )}
 
-        <section className="panel stack" aria-label="Your recent bookings">
+        {/* Primary Stitch Screen: Personalised Bundles + Preferences Bar + Customize Mode */}
+        <StayBuilder onBooked={loadRecent} />
+
+        {/* Recent Bookings Strip */}
+        <section className="recent-strip" aria-label="Your recent bookings">
           <div className="section-head" style={{ alignItems: 'center' }}>
             <div>
-              <h2 style={{ fontSize: 24 }}>Your recent bookings</h2>
+              <p className="eyebrow" style={{ marginBottom: 4 }}>Signed in as {firstName(user)}</p>
+              <h2 className="recent-title">Your recent bookings</h2>
             </div>
-            <Link href="/bookings" className="btn ghost small">
+            <Link href="/bookings" className="btn outline-primary small">
               View all <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
@@ -84,20 +81,20 @@ function ExploreInner() {
           )}
 
           {bookings && bookings.length === 0 && (
-            <p className="empty">No bookings yet, pick a city to start.</p>
+            <p className="empty">No bookings yet — select any bundle above to send your first request.</p>
           )}
 
           {bookings && bookings.length > 0 && (
             <div className="two-col">
               {bookings.map(booking => (
-                <article key={booking._id} className="listingcard">
+                <article key={booking._id} className="listingcard recent-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <h3>{booking.city?.name || 'City'}</h3>
-                    <span className="muted" style={{ fontSize: 14 }}>
+                    <span className="muted tabular" style={{ fontSize: 14 }}>
                       {booking.months} month{booking.months > 1 ? 's' : ''} · {rupee(booking.total)}
                     </span>
                   </div>
-                  <div className="chips" style={{ marginTop: 4 }}>
+                  <div className="chips" style={{ marginTop: 6 }}>
                     {(booking.parts || []).map(part => (
                       <span key={part.type} className={`badge ${part.status}`}>
                         {PART_LABEL[part.type] || part.type}: {part.status}
@@ -109,8 +106,6 @@ function ExploreInner() {
             </div>
           )}
         </section>
-
-        <StayBuilder onBooked={loadRecent} />
       </div>
     </main>
   );

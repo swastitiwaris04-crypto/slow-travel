@@ -5,10 +5,9 @@ import { ArrowRight } from 'lucide-react';
 import { mediaUrl } from './components/CmsUi';
 
 const DEFAULT_BG = [
-  { key: 'goa', tone: '#6b5344', imageUrl: '' },
-  { key: 'jaipur', tone: '#8a5340', imageUrl: '' },
-  { key: 'pondicherry', tone: '#3e6670', imageUrl: '' },
-  { key: 'mountains', tone: '#3d5648', imageUrl: '' }
+  { key: 'stay-balanced', tone: '#344b3d', imageUrl: '/images/bundle-balanced.png' },
+  { key: 'stay-premium', tone: '#2d3b32', imageUrl: '/images/bundle-premium.png' },
+  { key: 'stay-budget', tone: '#4f463c', imageUrl: '/images/bundle-budget.png' }
 ];
 
 export default function Hero({ home, ctaHref = '/register' }) {

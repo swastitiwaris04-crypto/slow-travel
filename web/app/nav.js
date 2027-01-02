@@ -49,16 +49,20 @@ export default function Nav() {
   const path = usePathname() || '/';
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const dropRef = useRef(null);
+  const profileRef = useRef(null);
 
   useEffect(() => {
     function onDocClick(e) {
       if (dropRef.current && !dropRef.current.contains(e.target)) setMenuOpen(false);
+      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
     }
     function onKey(e) {
       if (e.key === 'Escape') {
         setMenuOpen(false);
+        setProfileOpen(false);
         setDrawerOpen(false);
       }
     }
@@ -96,10 +100,17 @@ export default function Nav() {
 
   const active = href => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
   const companyActive = COMPANY_LINKS.some(item => active(item.href));
+  const initials = (user?.name || 'U')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part.slice(0, 1).toUpperCase())
+    .join('') || 'U';
 
   function handleLogout() {
     setDrawerOpen(false);
     setMenuOpen(false);
+    setProfileOpen(false);
     logout();
     router.replace('/');
   }
@@ -121,77 +132,99 @@ export default function Nav() {
         </div>
       )}
       <header className={`tnav${announcement ? ' withannounce' : ''}`}>
-        <Link href={logoHref} className="brand">
-          {logoSrc ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={logoSrc} alt="" className="brandimg" />
-          ) : (
-            <span className="mark" aria-hidden="true">{brandName.slice(0, 1).toUpperCase()}</span>
-          )}
-          {brandName}
-        </Link>
+        <div className="tnav-in">
+          <Link href={logoHref} className="brand">
+            {logoSrc ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={logoSrc} alt="" className="brandimg" />
+            ) : (
+              <span className="mark" aria-hidden="true">
+                <Compass size={18} aria-hidden="true" />
+              </span>
+            )}
+            <span className="brand-text">{brandName}</span>
+          </Link>
 
-        <nav className="tlinks" aria-label="Main">
-          {PRIMARY_LINKS.map(item => (
-            <Link key={item.href} href={item.href} className={active(item.href) ? 'on' : ''} aria-current={active(item.href) ? 'page' : undefined}>
-              {item.label}
-            </Link>
-          ))}
+          <nav className="tlinks" aria-label="Main">
+            {PRIMARY_LINKS.map(item => (
+              <Link key={item.href} href={item.href} className={active(item.href) ? 'on' : ''} aria-current={active(item.href) ? 'page' : undefined}>
+                {item.label}
+              </Link>
+            ))}
 
-          <div className="navdrop" ref={dropRef}>
+            <div className="navdrop" ref={dropRef}>
+              <button
+                type="button"
+                className={`navdrop-btn${companyActive ? ' on' : ''}`}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                onClick={() => setMenuOpen(v => !v)}
+              >
+                Company <ChevronDown size={15} aria-hidden="true" />
+              </button>
+              {menuOpen && (
+                <div className="navdrop-menu" role="menu">
+                  {COMPANY_LINKS.map(item => (
+                    <Link key={item.href} href={item.href} role="menuitem" className={active(item.href) ? 'on' : ''} onClick={() => setMenuOpen(false)}>
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {accountLinks.map(item => (
+              <Link key={item.href} href={item.href} className={active(item.href) ? 'on' : ''} aria-current={active(item.href) ? 'page' : undefined}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="tright">
+            <div className="authbtns">
+              {ready && !user && (
+                <>
+                  <Link href="/login" className="btn ghost small">Log in</Link>
+                  <Link href="/register" className="btn dark small">Register</Link>
+                </>
+              )}
+              {ready && user && (
+                <div className="navdrop" ref={profileRef}>
+                  <button
+                    type="button"
+                    className="profile-pill"
+                    aria-expanded={profileOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setProfileOpen(v => !v)}
+                  >
+                    <span className="avatar-initials" aria-hidden="true">{initials}</span>
+                    <span className="tname">{user.name}</span>
+                  </button>
+                  {profileOpen && (
+                    <div className="navdrop-menu profile-menu" role="menu">
+                      {accountLinks.map(item => (
+                        <Link key={item.href} href={item.href} role="menuitem" className={active(item.href) ? 'on' : ''} onClick={() => setProfileOpen(false)}>
+                          {item.label}
+                        </Link>
+                      ))}
+                      <button type="button" role="menuitem" className="profile-logout" onClick={handleLogout}>
+                        <LogOut size={15} aria-hidden="true" /> Log out
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             <button
               type="button"
-              className={`navdrop-btn${companyActive ? ' on' : ''}`}
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
-              onClick={() => setMenuOpen(v => !v)}
+              className="menubtn"
+              aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(v => !v)}
             >
-              Company <ChevronDown size={15} aria-hidden="true" />
+              {drawerOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>
-            {menuOpen && (
-              <div className="navdrop-menu" role="menu">
-                {COMPANY_LINKS.map(item => (
-                  <Link key={item.href} href={item.href} role="menuitem" className={active(item.href) ? 'on' : ''} onClick={() => setMenuOpen(false)}>
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            )}
           </div>
-
-          {accountLinks.map(item => (
-            <Link key={item.href} href={item.href} className={active(item.href) ? 'on' : ''} aria-current={active(item.href) ? 'page' : undefined}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="tright">
-          <div className="authbtns">
-            {ready && !user && (
-              <>
-                <Link href="/login" className="btn ghost small">Log in</Link>
-                <Link href="/register" className="btn dark small">Register</Link>
-              </>
-            )}
-            {ready && user && (
-              <>
-                <span className="tname">{user.name}</span>
-                <button type="button" className="btn ghost small" onClick={handleLogout}>
-                  <LogOut size={16} aria-hidden="true" /> Log out
-                </button>
-              </>
-            )}
-          </div>
-          <button
-            type="button"
-            className="menubtn"
-            aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={drawerOpen}
-            onClick={() => setDrawerOpen(v => !v)}
-          >
-            {drawerOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-          </button>
         </div>
       </header>
 

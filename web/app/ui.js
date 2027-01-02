@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
   );
 }
 
-export function Modal({ open, title, children, onClose }) {
+export function Modal({ open, title, children, onClose, wide = false }) {
   useEffect(() => {
     if (!open) return;
     const onKey = e => { if (e.key === 'Escape') onClose(); };
@@ -36,7 +36,7 @@ export function Modal({ open, title, children, onClose }) {
   if (!open) return null;
   return (
     <div className="modalback" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={e => e.stopPropagation()}>
+      <div className={`modal${wide ? ' modal-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={e => e.stopPropagation()}>
         <h2 id="modal-title">{title}</h2>
         {children}
       </div>
@@ -91,10 +91,10 @@ export function Reveal({ children, className = '' }) {
 }
 
 export const DESTINATIONS = [
-  { name: 'Goa', file: 'goa', tone: '#6b5344' },
-  { name: 'Jaipur', file: 'jaipur', tone: '#8a5340' },
-  { name: 'Pondicherry', file: 'pondicherry', tone: '#3e6670' },
-  { name: 'The hills', file: 'mountains', tone: '#3d5648' }
+  { name: 'Goa', file: 'bundle-budget', ext: 'png', tone: '#6b5344' },
+  { name: 'Jaipur', file: 'bundle-balanced', ext: 'png', tone: '#8a5340' },
+  { name: 'Pondicherry', file: 'bundle-premium', ext: 'png', tone: '#3e6670' },
+  { name: 'The hills', file: 'bundle-balanced', ext: 'png', tone: '#344b3d' }
 ];
 
 export function photoFor(name) {
@@ -108,7 +108,7 @@ export function photoFor(name) {
 export function coverStyle(dest, shade = 0.45) {
   return {
     backgroundColor: dest.tone,
-    backgroundImage: `linear-gradient(180deg, rgba(20,16,12,${shade * 0.4}), rgba(20,16,12,${shade})), url(/images/${dest.file}.jpg)`,
+    backgroundImage: `linear-gradient(180deg, rgba(20,16,12,${shade * 0.4}), rgba(20,16,12,${shade})), url(/images/${dest.file}.${dest.ext || 'jpg'})`,
     backgroundSize: 'cover',
     backgroundPosition: 'center'
   };

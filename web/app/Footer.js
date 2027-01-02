@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { Compass } from 'lucide-react';
 import { useSite } from './authContext';
 import { safeHref } from './components/CmsUi';
 
@@ -24,7 +25,10 @@ export default function Footer() {
       <div className="fgrid">
         <div>
           <Link href="/" className="brand">
-            <span className="mark" aria-hidden="true">{brandName.slice(0, 1).toUpperCase()}</span> {brandName}
+            <span className="mark" aria-hidden="true">
+              <Compass size={18} aria-hidden="true" />
+            </span>
+            <span className="brand-text">{brandName}</span>
           </Link>
           <p style={{ marginTop: 10, maxWidth: '30ch' }}>{tagline}</p>
           {supportEmail && (
@@ -74,7 +78,10 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <p className="copy">{footerNote}</p>
+      <div className="copy-bar">
+        <p>{footerNote}</p>
+        <p>All bundle totals include accommodation, tutor, club memberships &amp; 10% fee</p>
+      </div>
     </footer>
   );
 }
